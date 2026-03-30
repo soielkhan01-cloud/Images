@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Smart Image Mirror</title>
+    <style>
+        body { background-color: #020617; margin: 0; overflow-x: hidden; }
+        .blob {
+            position: absolute; width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.1) 0%, transparent 70%);
+            filter: blur(80px); z-index: -1; animation: move 20s infinite alternate;
+        }
+        @keyframes move { from { transform: translate(-10%, -10%); } to { transform: translate(20%, 20%); } }
+        .glass { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        
+        /* Animation for the welcome message */
+        .welcome-anim {
+            animation: fadeInDown 0.8s ease-out forwards;
+        }
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-200 min-h-screen flex flex-col items-center justify-center font-sans p-6">
+
+    <div class="blob"></div>
+
+    <div class="welcome-anim max-w-2xl w-full mb-6 p-4 glass rounded-2xl border-l-4 border-blue-500">
+        <h2 class="text-lg font-bold text-blue-400">✨ Welcome to Smart Image Mirror</h2>
+        <p class="text-xs text-slate-400 mt-1">Experience seamless, high-quality image cloning. Your files stay private and are processed instantly.</p>
+    </div>
+
+    <div class="max-w-2xl w-full glass p-8 rounded-3xl shadow-2xl text-center relative z-10">
+        <h1 class="text-3xl font-bold mb-2 bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent">
+            Smart Image Mirror
+        </h1>
+        <p class="text-slate-400 mb-8 text-sm">Upload a file or paste an image URL to clone it.</p>
+
+        <div class="flex gap-2 mb-6">
+            <input id="urlInput" type="text" placeholder="Paste image link/address here..." 
+                class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-500 transition-all text-white">
+            <button id="fetchBtn" class="bg-blue-600 hover:bg-blue-500 px-6 py-3 rounded-xl text-sm font-bold transition-all">
+                Fetch
+            </button>
+        </div>
+
+        <div class="text-slate-600 text-xs mb-6">— OR —</div>
+
+        <label for="imgUpload" class="group flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-700 rounded-2xl cursor-pointer hover:border-blue-500 hover:bg-white/5 transition-all">
+            <p class="text-sm text-slate-400">Click to <span class="text-blue-400 font-bold">Upload File</span></p>
+            <input id="imgUpload" type="file" class="hidden" accept="image/*" />
+        </label>
+
+        <div id="resultArea" class="hidden mt-10 animate-in fade-in zoom-in duration-500">
+            <div class="relative inline-block w-full border border-slate-800 rounded-xl overflow-hidden bg-black/20">
+                <img id="finalImg" class="w-full max-h-80 object-contain p-2" src="" alt="Preview">
+            </div>
+            
+            <div class="flex gap-4 mt-8 justify-center">
+                <button onclick="window.location.reload()" class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium">Clear</button>
+                <a id="downloadLink" href="#" class="px-8 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg shadow-blue-900/40 transition-all">
+                    Download Mirror
+                </a>
+            </div>
+        </div>
+
+        <div class="mt-10 pt-6 border-t border-slate-800 flex flex-wrap justify-center gap-3">
+            <span class="px-4 py-2 rounded-full bg-slate-900/50 border border-slate-700 text-[10px] font-bold text-slate-300 uppercase tracking-wider">
+                💎 100% Original Quality
+            </span>
+            <span class="px-4 py-2 rounded-full bg-slate-900/50 border border-slate-700 text-[10px] font-bold text-slate-300 uppercase tracking-wider">
+                ⚡ Free of Cost
+            </span>
+            <span class="px-4 py-2 rounded-full bg-slate-900/50 border border-slate-700 text-[10px] font-bold text-slate-300 uppercase tracking-wider">
+                🔒 Secure & Private
+            </span>
+        </div>
+    </div>
+
+   <script>
+    const imgInput = document.getElementById('imgUpload');
+    const urlInput = document.getElementById('urlInput');
+    const fetchBtn = document.getElementById('fetchBtn');
+    const finalImg = document.getElementById('finalImg');
+    const downloadLink = document.getElementById('downloadLink');
+    const resultArea = document.getElementById('resultArea');
+
+    async function downloadRemoteImage(imageUrl) {
+        try {
+            const response = await fetch(imageUrl);
+            const blob = await response.blob(); 
+            const localUrl = URL.createObjectURL(blob);
+            
+            finalImg.src = localUrl;
+            downloadLink.href = localUrl;
+            downloadLink.download = "SmartMirror_cloned_image.png";
+            resultArea.classList.remove('hidden');
+        } catch (error) {
+            console.error("CORS Blocked this request.");
+            finalImg.src = imageUrl;
+            downloadLink.href = imageUrl;
+            downloadLink.target = "_blank"; 
+            resultArea.classList.remove('hidden');
+            alert("Security Note: This website blocks direct downloads. The image will open in a new tab; right-click to save!");
+        }
+    }
+
+    imgInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const objectURL = URL.createObjectURL(file);
+            finalImg.src = objectURL;
+            downloadLink.href = objectURL;
+            downloadLink.download = "SmartMirror_" + file.name;
+            resultArea.classList.remove('hidden');
+        }
+    });
+
+    fetchBtn.addEventListener('click', function() {
+        const url = urlInput.value.trim();
+        if (url) {
+            downloadRemoteImage(url);
+        }
+    });
+</script>
+</body>
+</html>
